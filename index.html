@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ma fiche de paie, simplement</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--tx:#0f172a;--mu:#64748b;--bd:#cbd5e1;--pr:#1e3a8a;--ok:#15803d;--okb:#dcfce7;--wa:#b45309;--wab:#fef3c7;--ba:#b91c1c;--bab:#fee2e2;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--card:#162033;--tx:#e8eef8;--mu:#94a3b8;--bd:#2c3b55;--pr:#93b4ff;--ok:#4ade80;--okb:#12301f;--wa:#fbbf24;--wab:#3a2c0b;--ba:#f87171;--bab:#3b1616;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1220;--card:#162033;--tx:#e8eef8;--mu:#94a3b8;--bd:#2c3b55;--pr:#93b4ff;--ok:#4ade80;--okb:#12301f;--wa:#fbbf24;--wab:#3a2c0b;--ba:#f87171;--bab:#3b1616;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Arial,sans-serif;padding:16px 14px 110px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:1.4rem;margin:4px 0;color:var(--pr)}
+.sub{color:var(--mu);margin:0 0 14px;font-size:.92rem}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+h2{font-size:1.05rem;margin:0 0 10px}
+label{display:block;font-size:.88rem;color:var(--mu);margin:10px 0 3px}
+input[type=text]{width:100%;font-size:17px;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx)}
+input:focus{outline:2px solid var(--pr)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.chk{display:flex;gap:8px;align-items:center;margin:12px 0 0;font-size:.9rem;color:var(--tx)}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 0;border-bottom:1px dashed var(--bd);vertical-align:top}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+tr.t td{font-weight:700;border-bottom:2px solid var(--pr)}
+.sm{display:block;color:var(--mu);font-size:.8rem;font-weight:400}
+.neg{color:var(--ba)}
+.v{border-radius:12px;padding:12px;margin-top:10px;font-size:.95rem}
+.v.ok{background:var(--okb);color:var(--ok)}.v.wa{background:var(--wab);color:var(--wa)}.v.ba{background:var(--bab);color:var(--ba)}.v.no{background:var(--bg);color:var(--mu)}
+details summary{cursor:pointer;font-weight:700}
+.note{color:var(--mu);font-size:.82rem}
+#bar{position:fixed;left:0;right:0;bottom:0;background:var(--pr);color:#fff;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#bar small{display:block;font-weight:400;opacity:.85}
+#bar b{font-size:1.3rem}
+@media (prefers-color-scheme:dark){#bar{color:#0b1220}}
+</style>
+</head>
+<body>
+<main>
+<h1>Ma fiche de paie, simplement</h1>
+<p class="sub">Remplis ce que tu connais : le calcul se fait tout seul. Tout reste sur ton téléphone, rien n’est envoyé.</p>
+
+<div class="card"><h2>1. Mon travail ce mois-ci</h2><div class="g" id="f1"></div>
+<label class="chk"><input type="checkbox" id="incl" checked> Mes heures de nuit et de dimanche sont déjà comptées dans les heures normales</label></div>
+
+<div class="card"><h2>2. Ce qui est écrit sur ma fiche</h2><div class="g" id="f2"></div></div>
+
+<div class="card"><h2>3. Ce que je devrais toucher</h2><table id="rec"></table><div id="ver"></div>
+<p class="note">C’est une estimation (à quelques euros près). Un écart n’est pas une preuve d’erreur : c’est une raison de demander des explications.</p></div>
+
+<div class="card"><details><summary>⚙️ Réglages (règles de l’entrepôt)</summary><div class="g" id="f3"></div>
+<p class="note">Valeurs 2026. Mets ici les règles de ton accord d’entreprise ; la majoration des heures sup et celle du dimanche sont à confirmer.</p></details></div>
+</main>
+<div id="bar"><span>Je devrais toucher<small id="bs">environ</small></span><b id="bn">0,00 €</b></div>
+
+<script>
+const F1=[["taux","Taux horaire (€/h)","13,20"],["hn","Heures normales payées","151,67"],["hnuit","Heures de nuit"],["hdim","Heures de dimanche"],["hsup","Heures sup (dès la 39e h)"],["autres","Autres primes brutes (€)"],["abs","Retenues d’absence (€)"]];
+const F2=[["brut","Total brut (fiche)"],["net","Net à payer (fiche)"],["mutuelle","Mutuelle, prévoyance (€)"],["impot","Impôt prélevé (€)"],["indem","Paniers, transport (€)"]];
+const F3=[["mn","Majoration nuit (%)",43],["md","Majoration dimanche (%)",0],["ms","Majoration heures sup (%)",25],["pl","Plafond sécu (€)",4005],["ssp","Sécu plafonnée (%)",6.9],["ssd","Sécu déplafonnée (%)",0.4],["rc1","Retraite compl. T1 (%)",4.01],["rc2","Retraite compl. T2 (%)",9.72],["cet","Contribution d’équilibre (%)",0.14],["csg","CSG et CRDS (%)",9.7]];
+const mk=(id,L,sel)=>{document.getElementById(id).innerHTML=L.map(([k,n,p])=>`<div><label for="${k}">${n}</label><input type="text" inputmode="decimal" id="${k}" ${sel?`value="${p}"`:`placeholder="${p||'0'}"`}></div>`).join("")};
+mk("f1",F1);mk("f2",F2);mk("f3",F3,1);
+const $=i=>document.getElementById(i);
+const v=i=>{const x=parseFloat(String($(i).value).replace(",","."));return isNaN(x)?0:x};
+const e=n=>n.toLocaleString("fr-FR",{minimumFractionDigits:2,maximumFractionDigits:2})+" €";
+const row=(n,a,s,c)=>`<tr><td>${n}${s?`<span class="sm">${s}</span>`:""}</td><td class="${c||""}">${e(a)}</td></tr>`;
+const lv=d=>{const a=Math.abs(d);return a<=2?"ok":a<=10?"wa":"ba"};
+function calc(){
+ const t=v("taux"),inc=$("incl").checked,P=v("pl");
+ const base=v("hn")*t;
+ const nuit=v("hnuit")*t*(inc?0:1)+v("hnuit")*t*v("mn")/100;
+ const dim=v("hdim")*t*(inc?0:1)+v("hdim")*t*v("md")/100;
+ const hs=v("hsup")*t*(1+v("ms")/100);
+ const aut=v("autres"),ab=v("abs");
+ const brut=base+nuit+dim+hs+aut-ab;
+ const t1=Math.min(Math.max(brut,0),P),t2=Math.max(0,Math.min(brut,8*P)-P);
+ const rb=t1*v("ssp")/100+Math.max(brut,0)*v("ssd")/100;
+ const rc=t1*v("rc1")/100+t2*v("rc2")/100+(brut>P?Math.min(brut,8*P)*v("cet")/100:0);
+ const cs=Math.max(brut,0)*0.9825*v("csg")/100;
+ const mu=v("mutuelle"),im=v("impot"),id=v("indem");
+ const ap=brut-rb-rc-cs-mu,net=ap-im+id;
+ $("rec").innerHTML=row("Salaire de base",base,"heures normales × taux")+(nuit?row("+ Heures de nuit",nuit,"majoration "+v("mn")+" %"):"")+(dim?row("+ Heures de dimanche",dim):"")+(hs?row("+ Heures sup",hs,"majoration "+v("ms")+" %"):"")+(aut?row("+ Autres primes",aut):"")+(ab?row("− Absences",-ab,"","neg"):"")+
+ row("= Salaire brut",brut,"avant toute retenue").replace("<tr>",'<tr class="t">')+
+ row("− Retraite de base",-rb,"ta retraite “de la Sécu”","neg")+row("− Retraite complémentaire",-rc,"ta retraite en plus (Agirc-Arrco)","neg")+row("− CSG et CRDS",-cs,"impôts prélevés sur le salaire","neg")+(mu?row("− Mutuelle, prévoyance",-mu,"","neg"):"")+
+ row("= Après cotisations",ap).replace("<tr>",'<tr class="t">')+(im?row("− Impôt à la source",-im,"","neg"):"")+(id?row("+ Paniers, transport",id,"non soumis aux cotisations"):"")+
+ row("= Net à payer",net,"ce qui arrive sur ton compte").replace("<tr>",'<tr class="t">');
+ $("bn").textContent=e(net);
+ const fb=v("brut"),fn=v("net");let h="";
+ if(!fb&&!fn){h='<div class="v no">Recopie le brut et le net de ta fiche (partie 2) pour voir si tout est bon.</div>';$("bs").textContent="estimation"}
+ else{
+  const out=[];let w=0;const R={ok:0,wa:1,ba:2};
+  if(fb){const d=fb-brut,l=lv(d);w=Math.max(w,R[l]);
+   out.push(l=="ok"?"✅ Brut : correct.":`${l=="ba"?"🔴":"🟠"} Brut : ta fiche affiche ${e(Math.abs(d))} de ${d<0?"moins":"plus"} que prévu. Vérifie les heures payées et les majorations (nuit, dimanche, heures sup) et les primes.`)}
+  if(fn){const d=fn-net,l=lv(d);w=Math.max(w,R[l]);
+   out.push(l=="ok"?"✅ Net : correct.":`${l=="ba"?"🔴":"🟠"} Net : ta fiche affiche ${e(Math.abs(d))} de ${d<0?"moins":"plus"} que prévu. Vérifie les cotisations, la mutuelle, l’impôt et les retenues.`)}
+  const k=["ok","wa","ba"][w];
+  h=`<div class="v ${k}">${out.join("<br>")}${w?"<br><b>Demande à la paie de t’expliquer l’écart, ligne par ligne.</b>":""}</div>`;
+  $("bs").textContent=["tout concorde ✅","à vérifier 🟠","écart probable 🔴"][w];
+ }
+ $("ver").innerHTML=h;
+}
+document.querySelectorAll("input").forEach(i=>i.addEventListener("input",calc));
+calc();
+</script>
+</body>
+</html>
